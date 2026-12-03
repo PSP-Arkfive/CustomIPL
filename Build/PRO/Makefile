@@ -3,9 +3,11 @@ PSPDEV = $(shell psp-config --pspdev-path)
 CFWSDK = $(PSPDEV)/share/psp-cfw-sdk
 BUILDTOOLS = $(CFWSDK)/build-tools
 
+PSP_CFW = PRO
+
 .PHONY: all ipl_660
 
-all: ipl_660
+all: ipl_660 ipl_620 ipl_639
 
 ipl_660:
 # Nand
@@ -21,3 +23,5 @@ ipl_660:
 	$(MAKE) PSP_MODEL=11G PSP_FW=660 PSP_CFW=PRO -C $(CIPL_ROOT)/NewIPL
 # pkg
 	cd $(CIPL_ROOT) && $(PYTHON) $(BUILDTOOLS)/pack/pack.py -p dist/CustomIPL/CIPL660.PRO Build/pkg_660.txt -s
+
+include $(CIPL_ROOT)/Build/ms.mk

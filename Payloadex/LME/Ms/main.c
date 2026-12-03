@@ -1,0 +1,34 @@
+#include <bootloadex.h>
+#include <bootloadex_lme.h>
+#include <fat.h>
+#include <syscon.h>
+#include <comms.h>
+
+BootLoadExConfig bleconf = {
+    .boot_type = TYPE_PAYLOADEX,
+    .boot_storage = MS_BOOT,
+    .extra_io.psp_io = {
+        .use_dc = -1,
+        .tm_path = TM_PATH,
+        .FatMount = &MsFatMount,
+        .FatOpen = &MsFatOpen,
+        .FatRead = &MsFatRead,
+        .FatClose = &MsFatClose,
+        .BtcnfPathHandler = &BtcnfPathHandlerLME,
+    },
+    .extraPRXDecrypt = &LMEPRXDecrypt,
+    .UnpackBootConfig = &UnpackBootConfigLMEPSP,
+};
+
+int cfwBoot(int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7)
+{
+    unsigned keys = -1;
+    syscon_get_digital_key(&keys);
+    if ((keys & SYSCON_CTRL_RTRIGGER) == 0)
+        lme_recovery_mode = 1;
+
+    configureBoot(&bleconf);
+    findBootFunctions();
+    patchBootPSP();
+    return sceBoot(arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+}

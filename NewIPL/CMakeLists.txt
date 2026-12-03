@@ -14,7 +14,7 @@ foreach(PSP_MODEL IN LISTS NEWIPL_PSP_MODELS)
    add_custom_command(
       OUTPUT ${CMAKE_CURRENT_LIST_DIR}/cipl_${PSP_MODEL}.bin
       DEPENDS ipl_stage1_payload_${PSP_MODEL}
-      COMMAND python3 $<TARGET_PROPERTY:ipltool_unpack_ipl,EXEC> ${RESOURCES_DIR}/nandipl_${PSP_MODEL}.bin ipl_${PSP_MODEL}.dec ${XOR_VAL}
+      COMMAND python3 $<TARGET_PROPERTY:ipltool_unpack_ipl,EXEC> ${RESOURCES_DIR}/660/nandipl_${PSP_MODEL}.bin ipl_${PSP_MODEL}.dec ${XOR_VAL}
       COMMAND dd if=$<TARGET_FILE_DIR:ipl_stage1_payload_${PSP_MODEL}>/ipl_stage1_payload_${PSP_MODEL}.bin of=ipl_${PSP_MODEL}.bin
       COMMAND dd if=ipl_${PSP_MODEL}.dec of=ipl_${PSP_MODEL}.bin bs=1 seek=49152
       COMMAND python3 $<TARGET_PROPERTY:ipltool_make_ipl,EXEC> ipl_${PSP_MODEL}.bin cipl_${PSP_MODEL}.bin reset_block 0x40e0000

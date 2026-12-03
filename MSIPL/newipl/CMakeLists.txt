@@ -34,7 +34,7 @@ foreach(PSP_MODEL IN LISTS NEWIPL_PSP_MODELS)
    add_executable(${STAGE1_NAME})
 
    target_sources(${STAGE1_NAME} PRIVATE STAGE2_${PSP_MODEL}/ipl_stage2_payload.h)
-   target_compile_definitions(${STAGE1_NAME} PRIVATE IPL_${PSP_MODEL} PSP_MODEL=${PSP_MODEL} MSIPL=1)
+   target_compile_definitions(${STAGE1_NAME} PRIVATE IPL_${PSP_MODEL} PSP_MODEL=${PSP_MODEL} PSP_FW=660 MSIPL=1)
    target_include_directories(${STAGE1_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/STAGE2_${PSP_MODEL})
    target_link_libraries(${STAGE1_NAME} PRIVATE ipl_stage1_payload)
 
@@ -44,7 +44,7 @@ foreach(PSP_MODEL IN LISTS NEWIPL_PSP_MODELS)
       COMMAND psp-strip -s ${STAGE1_NAME}
       COMMAND psp-objcopy -O binary ${STAGE1_NAME} ${STAGE1_NAME}.bin
       COMMAND dd if=${STAGE1_NAME}.bin of=msipl_${PSP_MODEL}.bin
-      COMMAND python3 $<TARGET_PROPERTY:ipltool_unpack_ipl,EXEC> ${RESOURCES_DIR}/nandipl_${PSP_MODEL}.bin ipl_${PSP_MODEL}.dec ${XOR_VAL}
+      COMMAND python3 $<TARGET_PROPERTY:ipltool_unpack_ipl,EXEC> ${RESOURCES_DIR}/660/nandipl_${PSP_MODEL}.bin ipl_${PSP_MODEL}.dec ${XOR_VAL}
       COMMAND dd if=ipl_${PSP_MODEL}.dec of=msipl_${PSP_MODEL}.bin bs=1 seek=49152
       COMMAND ${CMAKE_COMMAND} -E copy msipl_${PSP_MODEL}.bin ${CMAKE_CURRENT_LIST_DIR}/msipl_${PSP_MODEL_LOWER}.bin
    )

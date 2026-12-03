@@ -12,7 +12,7 @@ foreach(PSP_MODEL IN LISTS NEWIPL_PSP_MODELS)
    add_executable(${NAME})
 
    target_sources(${NAME} PRIVATE ${STAGE2_NAME}/ipl_stage2_payload.h)
-   target_compile_definitions(${NAME} PRIVATE IPL_${PSP_MODEL} PSP_PSP_MODEL=${PSP_MODEL})
+   target_compile_definitions(${NAME} PRIVATE IPL_${PSP_MODEL} PSP_PSP_MODEL=${PSP_MODEL} PSP_FW=660)
    target_include_directories(${NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${STAGE2_NAME})
    target_link_libraries(${NAME} PRIVATE ipl_stage1_payload)
 

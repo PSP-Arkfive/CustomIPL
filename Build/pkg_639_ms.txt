@@ -1,0 +1,9 @@
+msipl.bin,MSIPL/newipl/stage1/ipl.bin
+msipl.raw,MSIPL/newipl/stage2/msipl.bin
+msipl_01g.bin,MSIPL/newipl/msipl_01g.bin
+msipl_02g.bin,MSIPL/newipl/msipl_02g.bin
+msipl_03g.bin,MSIPL/newipl/msipl_03g.bin
+msipl_04g.bin,MSIPL/newipl/msipl_04g.bin
+msipl_05g.bin,MSIPL/newipl/msipl_05g.bin
+msipl_07g.bin,MSIPL/newipl/msipl_07g.bin
+msipl_09g.bin,MSIPL/newipl/msipl_09g.bin

@@ -7,6 +7,9 @@ OBJS = crt0.o main.o
 
 INCDIR = $(PSPSDK)/include $(PSPSDK)/include/iplsdk/
 CFLAGS = -Os -G0 -Wall -fno-pic -std=c99 $(BFLAGS) -fdata-sections -ffunction-sections -Wl,--gc-sections
+ifneq ($(TM_PATH),)
+CFLAGS += -DTM_PATH=\"$(TM_PATH)\"
+endif
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti 
 ASFLAGS = $(CFLAGS)
 

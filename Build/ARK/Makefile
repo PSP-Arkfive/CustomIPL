@@ -22,7 +22,7 @@ ipl_660:
 	$(MAKE) PSP_MODEL=11G PSP_FW=660 PSP_CFW=ARK -C $(CIPL_ROOT)/NewIPL
 # MS
 	$(MAKE) -C $(CIPL_ROOT)/Payloadex/ARK/Ms
-	$(MAKE) -C $(CIPL_ROOT)/MSIPL/newipl/stage2
+	$(MAKE) PSP_MODEL=01G PSP_FW=660 PSP_CFW=ARK -C $(CIPL_ROOT)/MSIPL/newipl/stage2
 	$(MAKE) -C $(CIPL_ROOT)/MSIPL/mainbinex
 	$(CIPL_ROOT)/minilzo/testmini $(CIPL_ROOT)/MSIPL/newipl/stage2/msipl.bin $(CIPL_ROOT)/MSIPL/newipl/stage2/msipl.lzo
 	bin2c $(CIPL_ROOT)/MSIPL/newipl/stage2/msipl.lzo $(CIPL_ROOT)/MSIPL/newipl/stage1/msipl_compressed.h msipl_compressed
@@ -46,5 +46,9 @@ ipl_660:
 	mv $(CIPL_ROOT)/MSIPL/newipl/stage3/ipl_09G.bin $(CIPL_ROOT)/MSIPL/newipl/msipl_09g.bin
 	$(MAKE) PSP_MODEL=11G PSP_FW=660 PSP_CFW=ARK -C $(CIPL_ROOT)/MSIPL/newipl/stage3/
 	mv $(CIPL_ROOT)/MSIPL/newipl/stage3/ipl_11G.bin $(CIPL_ROOT)/MSIPL/newipl/msipl_11g.bin
+	mkdir -p $(CIPL_ROOT)/MSIPL/660
+	cp $(CIPL_ROOT)/MSIPL/newipl/stage1/ipl.bin $(CIPL_ROOT)/MSIPL/660/msipl.bin
+	cp $(CIPL_ROOT)/MSIPL/newipl/stage2/msipl.bin $(CIPL_ROOT)/MSIPL/660/msipl_raw.bin
+	cp $(CIPL_ROOT)/MSIPL/newipl/msipl_*.bin $(CIPL_ROOT)/MSIPL/660/
 # pkg
 	cd $(CIPL_ROOT) && $(PYTHON) $(BUILDTOOLS)/pack/pack.py -p dist/CustomIPL/CIPL.ARK Build/pkg_ark.txt -s

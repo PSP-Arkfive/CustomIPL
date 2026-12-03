@@ -1,4 +1,5 @@
 PSPDEV = $(shell psp-config --pspdev-path)
+.DEFAULT_GOAL := all
 PSPSDK = $(shell psp-config --pspsdk-path)
 CFWSDK = $(PSPDEV)/share/psp-cfw-sdk
 
@@ -13,6 +14,8 @@ ASFLAGS = $(CFLAGS)
 LIBS = -liplsdk
 LIBDIR = $(PSPSDK)/lib
 LDFLAGS = -nostartfiles  -T linkfile.l -fdata-sections -ffunction-sections -Wl,--gc-sections
+
+main.o: fw620.h fw639.h fw620_639.h fw660.h
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(CFWSDK)/build-tools/build_ipl.mak

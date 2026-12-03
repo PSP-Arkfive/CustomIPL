@@ -65,19 +65,20 @@ int DetectCFWType(int devkit)
 {
     SEConfig se_config;
     memset(&se_config, 0, sizeof(SEConfig));
+    sctrlSEGetConfig(&se_config);
+    sctrlSESetConfig(&se_config);
     
-    if (sctrlSEGetConfig(&se_config) == 0) {
-        if (se_config.ark.magic == ARK_CONFIG_MAGIC) {
-            return 0; // ARK
-        }
-        if (se_config.lme.magic == SECONFIG_MAGIC_LME) {
-            return 2; // LME
-        }
-        // Check for PRO (magic depends on version)
-        if (se_config.pro.magic == SECONFIG_MAGIC_PRO) {
-            return 1; // PRO
-        }
+    if (se_config.ark.magic == ARK_CONFIG_MAGIC) {
+        return 0; // ARK
     }
+    if (se_config.lme.magic == SECONFIG_MAGIC_LME) {
+        return 2; // LME
+    }
+    // Check for PRO (magic depends on version)
+    if (se_config.pro.magic == SECONFIG_MAGIC_PRO) {
+        return 1; // PRO
+    }
+    
     return -1; // Unknown
 }
 
@@ -510,7 +511,7 @@ void cipl_flasher()
 
     model = kuKernelGetModel();
 	tachyon_ver = sceSysregGetTachyonVersion();
-    if (sceSysconGetBaryonVersion(&baryon_ver) < 0) {
+    if (sceSysconGetBaryonVersion((void*)&baryon_ver) < 0) {
         ErrorExit(5000, "Could not determine baryon version!");
     }
 

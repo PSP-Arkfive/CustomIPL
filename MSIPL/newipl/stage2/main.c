@@ -7,6 +7,10 @@
 #include <fat.h>
 #include <mspro.h>
 
+#ifndef TM_PATH
+#define TM_PATH "/TM/DCARK"
+#endif
+
 #define JAL_OPCODE    0x0C000000
 #define J_OPCODE    0x08000000
 
@@ -43,31 +47,30 @@ int entry()
     else
         _sw(0x20040420, 0xbfc00ffc);
 
-    char* path = "/TM/DCARK/msipl_11g.bin";
+    char* path = TM_PATH "/msipl_11g.bin";
     void* load_addr = (void*)0x40e0000;
     if (tachyon_version <= 0x00400000) {
-        path = "/TM/DCARK/msipl_01g.bin";
+        path = TM_PATH "/msipl_01g.bin";
     } else if (tachyon_version == 0x00500000 || (tachyon_version == 0x00600000 &&  baryon_version == 0x00243000)) {
-        path = "/TM/DCARK/msipl_02g.bin";
+        path = TM_PATH "/msipl_02g.bin";
     } else if (tachyon_version == 0x00600000) {
-        path = "/TM/DCARK/msipl_03g.bin";
+        path = TM_PATH "/msipl_03g.bin";
     } else if (baryon_version == 0x002C4000) {
-        path = "/TM/DCARK/msipl_04g.bin";
+        path = TM_PATH "/msipl_04g.bin";
     } else if (baryon_version == 0x00304000) {
-        path = "/TM/DCARK/msipl_05g.bin";
+        path = TM_PATH "/msipl_05g.bin";
     } else if (baryon_version == 0x012E4000) {
-        path = "/TM/DCARK/msipl_07g.bin";
+        path = TM_PATH "/msipl_07g.bin";
     } else if (baryon_version == 0x002E4000) {
-        path = "/TM/DCARK/msipl_09g.bin";
+        path = TM_PATH "/msipl_09g.bin";
     }
 
-    MsFatMount();
-
-    MsFatOpen(path);
-
-    MsFatRead(load_addr, 0xec000);
-
+    if (MsFatMount() < 0 || MsFatOpen(path) < 0)
+        return -1;
+    int bytes_read = MsFatRead(load_addr, 0xec000);
     MsFatClose();
+    if (bytes_read <= 0xc000)
+        return -1;
 
     ClearCaches();
     

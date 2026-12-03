@@ -6,9 +6,14 @@ ClassicIPL/combine/*.h
 MSIPL/mainbinex/payload*.h
 MSIPL/newipl/stage*/*.h
 Payloadex/*/payload.h
+Payloadex/*/*/payload.h
+tests/__pycache__/
 NewIPL/*.h
 NewIPL/ipl_stage2_payload/ipl_stage2_payload.h
 *.bin
+!Resources/620/nandipl_*.bin
+!Resources/639/nandipl_*.bin
+!Resources/660/nandipl_*.bin
 *.dec
 *.elf
 *.o
