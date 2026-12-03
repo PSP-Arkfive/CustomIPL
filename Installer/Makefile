@@ -1,12 +1,12 @@
 TARGET = cipl_flasher
-OBJS = main.o flasher.o
+OBJS = crt0.o main.o flasher.o
 
 UNAME := $(shell uname)
 
-CFLAGS = -O2 -Os -G0 -Wall -std=c99
+CFLAGS = -O2 -Os -G0 -Wall -std=c99 -fshort-wchar
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS = $(CFLAGS)
-LDFLAGS = 
+LDFLAGS = -nostartfiles -nostdlib
 
 BUILD_PRX = 1
 
@@ -16,7 +16,7 @@ PSP_EBOOT_ICON = res/icon0.png
 PSP_EBOOT_PIC1 = res/pic1.png
 
 LIBDIR = 
-LIBS = -lya2d -ltinyfont -lpng -lz -lpspmath -lpspvram -lpspgum -lpspgu -lpspsdk -lpsppower -lpspkubridge -lpspsystemctrl_user -larkctrl -lpspiplupdate -lpspkbootiupdate -lkpspident
+LIBS = -lvlfgui -lvlfgu -lvlfutils -lvlflibc -lpspgum -lpspsdk -lpsppower -lpspkubridge -lpspsystemctrl_user -larkctrl -lpspiplupdate -lpspkbootiupdate -lkpspident -lpspuser -lpspmodinfo -lgcc
 
 PSPSDK = $(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak

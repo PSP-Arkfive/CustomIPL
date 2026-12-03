@@ -5,7 +5,6 @@
 #include <malloc.h>
 #include <pspsdk.h>
 #include <pspkernel.h>
-#include <pspctrl.h>
 #include <psppower.h>
 #include <pspsyscon.h>
 
@@ -175,16 +174,22 @@ int is_ta88v3(void)
     return 0;
 }
 
-void classicipl_menu(){
-    static char* menuopts[] = {
-        "X - Install Classic cIPL",
-        "O - Revert to original IPL",
-        "/\\ - Cancel and Exit",
+static int loadKpspident(const char *path)
+{
+    SceKernelLMOption options = {
+        .size = sizeof(options),
+        .mpidtext = PSP_MEMORY_PARTITION_KERNEL,
+        .mpiddata = PSP_MEMORY_PARTITION_KERNEL,
+        .access = 1,
     };
-    cipl_type = "Classic cIPL";
-    options = menuopts;
-    nopts = NELEMS(menuopts);
+    SceUID mod = sceKernelLoadModule(path, 0, &options);
+    if (mod < 0)
+        return mod;
+    int result = sceKernelStartModule(mod, strlen(path) + 1, (void *)path, NULL, NULL);
+    return result < 0 ? result : mod;
+}
 
+void classicipl_menu(){
     int size;
 
     void *ipl_block, *ipl_block_large;
@@ -223,54 +228,36 @@ void classicipl_menu(){
         memmove(ipl_block_large + 0x4000, big_buf, size);
     }
     
-    SceCtrlData pad;
-    while (1) {
-        sceCtrlReadBufferPositive(&pad, 1);
+    int action = SelectAction("Classic cIPL", "Install Classic cIPL",
+                              "Revert to original IPL", ipl_type);
+    if (action == 0) {
+        setInfoMsg(INFO_MSG, "Flashing cIPL...");
 
-        if (pad.Buttons & PSP_CTRL_CROSS) {
-        	setInfoMsg(INFO_MSG, "Flashing cIPL...");
+        if(pspIplUpdateClearIpl() < 0)
+            ErrorExit(5000,"Failed to clear IPL!");
 
-        	if(pspIplUpdateClearIpl() < 0)
-        		ErrorExit(5000,"Failed to clear IPL!");
+        if (pspIplUpdateSetIpl(ipl_block_large, size+0x4000, 0 ) < 0)
+            ErrorExit(5000,"Failed to write cIPL!");
 
-        	if (pspIplUpdateSetIpl(ipl_block_large, size+0x4000, 0 ) < 0)
-        		ErrorExit(5000,"Failed to write cIPL!");
+        setInfoMsg(INFO_MSG, "Done.");
+    } else {
+        setInfoMsg(INFO_MSG, "Flashing IPL...");
 
-        	setInfoMsg(INFO_MSG, "Done.");
-        	break; 
-        } else if ( (pad.Buttons & PSP_CTRL_CIRCLE) && ipl_type ) {		
-        	setInfoMsg(INFO_MSG, "Flashing IPL...");
-
-        	if(pspIplUpdateClearIpl() < 0) {
-        		ErrorExit(5000,"Failed to clear IPL!");
-        	}
-
-        	if (pspIplUpdateSetIpl( ipl_block_large + 0x4000 , size, 0 ) < 0) {
-        		ErrorExit(5000,"Failed to write IPL!");
-        	}
-
-        	setInfoMsg(INFO_MSG, "Done.");
-        	break; 
-        } else if (pad.Buttons & PSP_CTRL_RTRIGGER) {
-        	NormalExit(2000,"Cancelled by user.");
+        if(pspIplUpdateClearIpl() < 0) {
+            ErrorExit(5000,"Failed to clear IPL!");
         }
 
-        sceKernelDelayThread(10000);
+        if (pspIplUpdateSetIpl( ipl_block_large + 0x4000 , size, 0 ) < 0) {
+            ErrorExit(5000,"Failed to write IPL!");
+        }
+
+        setInfoMsg(INFO_MSG, "Done.");
     }
     free(ipl_block_large);
     RebootExit(5000,"Install complete. Restarting in 5 seconds...");
 }
 
 void devtoolipl_menu(){
-    static char* menuopts[] = {
-        "X - Install cKbooti",
-        "O - Revert to original Kbooti",
-        "/\\ - Cancel and Exit",
-    };
-    cipl_type = "DevTool cKbooti";
-    options = menuopts;
-    nopts = NELEMS(menuopts);
-
     int size;
     SceUID mod;
 
@@ -316,47 +303,25 @@ void devtoolipl_menu(){
         ErrorExit(5000,"Unknown kbooti! (%08X)", size);
     }
     
-    SceCtrlData pad;
-    while (1) {
-        sceCtrlReadBufferPositive(&pad, 1);
+    int action = SelectAction("DevTool cKbooti", "Install cKbooti",
+                              "Revert to original Kbooti", ipl_type);
+    if (action == 0) {
+        setInfoMsg(INFO_MSG, "Flashing cKBOOTI...");
+        if (pspKbootiUpdateKbooti(big_buf, size_ipl_block) < 0)
+            ErrorExit(5000, "Failed to write kbooti!");
 
-        if (pad.Buttons & PSP_CTRL_CROSS) {
-        	setInfoMsg(INFO_MSG, "Flashing cKBOOTI...");
-        	if (pspKbootiUpdateKbooti(big_buf, size_ipl_block) < 0)
-        		ErrorExit(5000, "Failed to write kbooti!");
-
-        	setInfoMsg(INFO_MSG, "Done.");
-        	break; 
-        } else if ( (pad.Buttons & PSP_CTRL_CIRCLE) && ipl_type ) {
-        	setInfoMsg(INFO_MSG, "Flashing KBOOTI...");
-        	if (pspKbootiUpdateRestoreKbooti() < 0) {
-        		ErrorExit(5000, "Failed to write kbooti!");
-        	}
-        	setInfoMsg(INFO_MSG, "Done.");
-        	break; 
-        } else if (pad.Buttons & PSP_CTRL_RTRIGGER) {
-        	NormalExit(2000, "Cancelled by user.");
+        setInfoMsg(INFO_MSG, "Done.");
+    } else {
+        setInfoMsg(INFO_MSG, "Flashing KBOOTI...");
+        if (pspKbootiUpdateRestoreKbooti() < 0) {
+            ErrorExit(5000, "Failed to write kbooti!");
         }
-
-        sceKernelDelayThread(10000);
+        setInfoMsg(INFO_MSG, "Done.");
     }
     RebootExit(5000, "Install complete. Restarting in 5 seconds...");
 }
 
 void newipl_menu(){
-    static char* menuopts[] = {
-        "X - Install cIPL",
-        "O - Revert to original IPL",
-        "/\\ - Cancel and Exit",
-    };
-    static char* menuoptAlt[] = {
-        "X - Install cIPL",
-        "/\\ - Cancel and Exit",
-    };
-    cipl_type = "New cIPL";
-    options = (devkit < 0x06060010) ? menuoptAlt :menuopts;
-    nopts = (devkit < 0x06060010) ? NELEMS(menuoptAlt) : NELEMS(menuopts);
-
     size_t size = NEW_CIPL_SIZE;
     u16 ipl_key = 0;
 
@@ -403,57 +368,46 @@ void newipl_menu(){
 
     loadIplUpdateModule();
 
-    SceCtrlData pad;
-    while (1) {
-        sceCtrlReadBufferPositive(&pad, 1);
+    int action = SelectAction("New cIPL", "Install cIPL",
+                              "Revert to original IPL", devkit >= 0x06060010);
+    if (action == 0) {
+        setInfoMsg(INFO_MSG, "Flashing Custom IPL...");
 
-        if (pad.Buttons & PSP_CTRL_CROSS) {
-        	setInfoMsg(INFO_MSG, "Flashing Custom IPL...");
+        size = NEW_CIPL_SIZE;
+        void* ipl_data = NULL;
 
-        	size = NEW_CIPL_SIZE;
-            void* ipl_data = NULL;
-
-            if (findPkgFile(&ipl_data, &size, ipl_table[model]) < 0){
-                ErrorExit(5000,"Failed to find file in pkg: %s", ipl_table[model]);
-            }
-
-            memcpy(big_buf, ipl_data, size);
-
-        	if(pspIplUpdateClearIpl() < 0)
-        		ErrorExit(5000,"Failed to clear IPL!");
-
-        	if (pspIplUpdateSetIpl(big_buf, size, 0 ) < 0)
-        		ErrorExit(5000,"Failed to write cIPL!");
-
-        	setInfoMsg(INFO_MSG, "Done.");
-        	break; 
-        }
-        else if ((pad.Buttons & PSP_CTRL_CIRCLE) && devkit >= 0x06060010) {
-        	setInfoMsg(INFO_MSG, "Flashing Original IPL...");
-
-        	size = ORIG_IPL_SIZE;
-            void* ipl_data = NULL;
-
-            if (findPkgFile(&ipl_data, &size, orig_ipl_table[model]) < 0){
-                ErrorExit(5000,"Failed to find file in pkg: %s", orig_ipl_table[model]);
-            }
-            memcpy(big_buf, ipl_data, size);
-
-        	if(pspIplUpdateClearIpl() < 0) {
-        		ErrorExit(5000,"Failed to clear IPL!");
-        	}
-        	if (pspIplUpdateSetIpl( big_buf, size,  ipl_key) < 0) {
-        		ErrorExit(5000,"Failed to write IPL!");
-        	}
-
-        	setInfoMsg(INFO_MSG, "Done.");
-        	break; 
-        } else if (pad.Buttons & PSP_CTRL_TRIANGLE) {
-        	NormalExit(2000,"Cancelled by user.");
-            break;
+        if (findPkgFile(&ipl_data, &size, ipl_table[model]) < 0){
+            ErrorExit(5000,"Failed to find file in pkg: %s", ipl_table[model]);
         }
 
-        sceKernelDelayThread(10000);
+        memcpy(big_buf, ipl_data, size);
+
+        if(pspIplUpdateClearIpl() < 0)
+            ErrorExit(5000,"Failed to clear IPL!");
+
+        if (pspIplUpdateSetIpl(big_buf, size, 0 ) < 0)
+            ErrorExit(5000,"Failed to write cIPL!");
+
+        setInfoMsg(INFO_MSG, "Done.");
+    } else {
+        setInfoMsg(INFO_MSG, "Flashing Original IPL...");
+
+        size = ORIG_IPL_SIZE;
+        void* ipl_data = NULL;
+
+        if (findPkgFile(&ipl_data, &size, orig_ipl_table[model]) < 0){
+            ErrorExit(5000,"Failed to find file in pkg: %s", orig_ipl_table[model]);
+        }
+        memcpy(big_buf, ipl_data, size);
+
+        if(pspIplUpdateClearIpl() < 0) {
+            ErrorExit(5000,"Failed to clear IPL!");
+        }
+        if (pspIplUpdateSetIpl( big_buf, size,  ipl_key) < 0) {
+            ErrorExit(5000,"Failed to write IPL!");
+        }
+
+        setInfoMsg(INFO_MSG, "Done.");
     }
 
     RebootExit(5000, "Install complete. Restarting in 5 seconds...");
@@ -503,8 +457,8 @@ void cipl_flasher()
         ErrorExit(5000, "ERROR: installing cIPL over Infinity is risky, make sure you install DC-ARK first before doing this!");
     }
 
-    kpspident = pspSdkLoadStartModule("kpspident.prx", PSP_MEMORY_PARTITION_KERNEL);
-    if (kpspident < 0) kpspident = pspSdkLoadStartModule("ms0:/PSP/LIBS/kpspident.prx", PSP_MEMORY_PARTITION_KERNEL); // retry from LIBS folder
+    kpspident = loadKpspident("kpspident.prx");
+    if (kpspident < 0) kpspident = loadKpspident("ms0:/PSP/LIBS/kpspident.prx"); // retry from LIBS folder
     if (kpspident < 0) {
         ErrorExit(5000, "kpspident.prx load failed");
     }

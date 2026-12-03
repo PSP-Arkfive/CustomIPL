@@ -1,153 +1,112 @@
-#include <errno.h>
-#include <sys/socket.h>
 #include <pspsdk.h>
 #include <pspkernel.h>
-#include <pspdisplay.h>
-#include <pspgu.h>
 #include <psppower.h>
-#include <pspiofilemgr.h>
+#include <pspgum.h>
 
-#include <systemctrl_ark.h>
-#include <rebootexconfig.h>
-#include <ya2d.h>
-#include <tinyfont.h>
+#include <vlf.h>
 
 #include "main.h"
 
-PSP_MODULE_INFO("ARK cIPL Flasher", 0x0800, 2, 0); 
-PSP_MAIN_THREAD_ATTR(PSP_THREAD_ATTR_VSH);
-PSP_MAIN_THREAD_STACK_SIZE_KB(64);
+PSP_MODULE_INFO("ARK cIPL Flasher", 0x0800, 2, 0);
 PSP_HEAP_SIZE_KB(17*1024);
 
-PSP_DISABLE_NEWLIB_PIPE_SUPPORT();
-PSP_DISABLE_NEWLIB_SOCKET_SUPPORT();
-PSP_DISABLE_NEWLIB_TIMEZONE_SUPPORT();
-PSP_DISABLE_AUTOSTART_PTHREAD();
+#define STATUS_LINES 4
+#define STATUS_LINE_LENGTH 50
 
+static int status_text[STATUS_LINES];
+static int type_text;
+static int menu_selection;
 
-#define CLEAR_COLOR 0x00000000
-#define WHITE_COLOR 0xFFFFFFFF
-#define RED_COLOR    0x000000FF
-#define GREEN_COLOR  0xFF00FF00
-#define YELLOW_COLOR 0x00FFFF00
+void setInfoMsg(int type, const char *txt)
+{
+    char message[256];
+    const char *prefix = type == ERROR_MSG ? "Error: " :
+                         type == WARNING_MSG ? "Warning: " : "";
+    snprintf(message, sizeof(message), "%s%s", prefix, txt);
 
-int working = 1;
-char* curtext = NULL;
-
-struct ya2d_texture* background;
-struct ya2d_texture* icon;
-
-char* cipl_type = NULL;
-char** options = NULL;
-int nopts = 0;
-char msg[256];
-int msg_type = INFO_MSG;
-int msg_colors[] = { GREEN_COLOR, YELLOW_COLOR, RED_COLOR };
-
-
-void setInfoMsg(int type, char* txt){
-    msg_type = type;
-    strcpy(msg, txt);
+    const char *next = message;
+    for (int i = 0; i < STATUS_LINES; i++) {
+        char line[STATUS_LINE_LENGTH + 1];
+        size_t length = strlen(next);
+        if (length > STATUS_LINE_LENGTH) {
+            length = STATUS_LINE_LENGTH;
+            while (length > 0 && next[length] != ' ')
+                length--;
+            if (length == 0)
+                length = STATUS_LINE_LENGTH;
+        }
+        memcpy(line, next, length);
+        line[length] = '\0';
+        vlfGuiSetText(status_text[i], line);
+        next += length;
+        while (*next == ' ')
+            next++;
+    }
+    vlfGuiDrawFrame();
 }
 
-void ExitWithMessage(int type, int reboot, int milisecs, char *fmt, ...) 
+void ExitWithMessage(int type, int reboot, int millisecs, const char *fmt, ...)
 {
+    char message[256];
     va_list list;
     va_start(list, fmt);
-    msg_type = type;
-    //vsprintf(msg, fmt, list);
-    vsnprintf(msg, sizeof(msg), fmt, list);
+    vsnprintf(message, sizeof(message), fmt, list);
     va_end(list);
-    sceKernelDelayThread(milisecs*1000);
+    setInfoMsg(type, message);
+
+    u64 end = sceKernelGetSystemTimeWide() + (u64)millisecs * 1000;
+    while (sceKernelGetSystemTimeWide() < end)
+        vlfGuiDrawFrame();
+
     if (reboot)
         scePowerRequestColdReset(0);
     else
-        sceKernelExitGame(); 
+        sceKernelExitGame();
+    for (;;)
+        vlfGuiDrawFrame();
 }
 
-void drawMenu(){
-    // now draw our menu stuff
-    int w = 260;
-    int h = 100;
-    int x = (480-w)/2;
-    int y = (272-h)/2;
-
-    u32 color = 0x80808000;
-
-    // menu window
-    ya2d_draw_rect(x, y, w, h, color, 1);
-
-    if (cipl_type){
-        int tl = strlen(cipl_type);
-        int dx = ((w-8*tl)/2);
-        ya2d_draw_rect(x+dx, y+5, 8*tl, 8, 0x8000ff00, 1);
-        tinyFontPrintTextScreenBuf(ya2d_get_drawbuffer(), msx, x+dx, y+5, cipl_type, WHITE_COLOR, NULL);
-    }
-
-    // menu items
-    int cur_x;
-    int cur_y = y + (h-(10*nopts))/2;
-    for (int i=0; i<nopts; i++){
-        int tl = strlen(options[i]);
-        cur_x = x + ((w-(8*tl))/2);
-        ya2d_draw_rect(cur_x, cur_y+4, 8*tl, 8, color&0x00FFFFFF, 1);
-        if(i==0)
-            tinyFontPrintTextScreenBuf(ya2d_get_drawbuffer(), msx, cur_x, cur_y+4, options[i], WHITE_COLOR, NULL);
-        else
-            tinyFontPrintTextScreenBuf(ya2d_get_drawbuffer(), msx, cur_x, cur_y+5, options[i], WHITE_COLOR, NULL);
-        cur_y += 10;
-    }
-
-    if (msg[0]){
-        tinyFontPrintTextScreenBuf(ya2d_get_drawbuffer(), msx, 480-8*strlen(msg), TOP+15, msg, msg_colors[msg_type], NULL);
-    }
+static int OnMenuSelection(int selection)
+{
+    menu_selection = selection;
+    return VLF_EV_RET_REMOVE_OBJECTS | VLF_EV_RET_REMOVE_HANDLERS;
 }
 
-int drawthread(SceSize args, void *argp){
-    
-    while (working){
-        ya2d_start_drawing();
-        ya2d_clear_screen(CLEAR_COLOR);
-        
-        ya2d_draw_texture(background, 0, 0);
-        ya2d_draw_texture(icon, 0, 272-icon->height);
+int SelectAction(const char *type, char *install, char *restore, int can_restore)
+{
+    char *items[3];
+    int count = 0;
+    items[count++] = install;
+    if (can_restore)
+        items[count++] = restore;
+    items[count++] = "Cancel and exit";
 
-        drawMenu();
+    vlfGuiSetText(type_text, (char *)type);
+    menu_selection = -1;
+    if (vlfGuiCentralMenu(count, items, 0, OnMenuSelection, 10, 10) < 0)
+        ErrorExit(5000, "Failed to create menu.");
 
-        ya2d_finish_drawing();
-        ya2d_swapbuffers();
-    }
+    while (menu_selection < 0)
+        vlfGuiDrawFrame();
 
-    return 0;
+    if (menu_selection == count - 1)
+        NormalExit(2000, "Cancelled by user.");
+    return menu_selection;
 }
 
-void loadGraphics(int argc, char** argv){
-    PBPHeader header;
-    
-    int fd = sceIoOpen(argv[0], PSP_O_RDONLY, 0777);
-    sceIoRead(fd, &header, sizeof(PBPHeader));
-    sceIoClose(fd);
-    
-    ya2d_init();
-    ya2d_set_vsync(1);
-    background = ya2d_load_PNG_file_offset(argv[0], YA2D_PLACE_RAM, header.pic1_offset);
-    icon = ya2d_load_PNG_file_offset(argv[0], YA2D_PLACE_RAM, header.icon0_offset);
+int app_main(int argc, char *argv[])
+{
+    int title = vlfGuiAddText(0, 0, "cIPL Flasher");
+    vlfGuiSetTitleBar(title, 0, 1, 0);
+    vlfGuiSetBackgroundPlane(0);
+    vlfGuiSystemSetup(1, 1, 1);
+    vlfGuiSetModelSystem();
 
-    SceUID thid = sceKernelCreateThread("draw_thread", &drawthread, 0x10, 0x20000, PSP_THREAD_ATTR_USER|PSP_THREAD_ATTR_VFPU, NULL);
-    if (thid >= 0){
-        // start thread and wait for it to end
-        sceKernelStartThread(thid, 0, NULL);
-    }
-}
+    type_text = vlfGuiAddText(20, 50, "");
+    for (int i = 0; i < STATUS_LINES; i++)
+        status_text[i] = vlfGuiAddText(20, 188 + i * 18, "");
 
-
-int main(int argc, char** argv){
-
-    loadGraphics(argc, argv);
-    
     cipl_flasher();
-    
     sceKernelExitGame();
-    
     return 0;
 }

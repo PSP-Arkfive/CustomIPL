@@ -1,6 +1,9 @@
 # CustomIPL
 Custom IPL for PSP. Allows CFW to be loaded from cold-boot.
 
+The installer uses a VLF menu. Keep `vlf.prx` and `intraFont-vlf.prx` next to
+the installer, or install them in `ms0:/PSP/LIBS/` (or `ef0:/PSP/LIBS/`).
+
 ## 6.20 and 6.39 Memory Stick IPLs
 
 The PRO and LME builds produce `CIPL620.PRO`, `CIPL639.PRO`,

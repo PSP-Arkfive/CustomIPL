@@ -21,6 +21,7 @@ all: minilzo libs_latest
 	cp $(LIBS_DIR)/ipl_update.prx dist/CustomIPL/
 	cp $(LIBS_DIR)/kbooti_update.prx dist/CustomIPL/
 	cp $(LIBS_DIR)/kpspident.prx dist/CustomIPL/
+	cp $(LIBS_DIR)/vlf.prx $(LIBS_DIR)/intraFont-vlf.prx dist/CustomIPL/
 
 libs_latest:
 	mkdir -p $(LIBS_DIR)
