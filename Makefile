@@ -16,6 +16,7 @@ all: minilzo libs_latest
 	$(MAKE) CIPL_ROOT=$(CIPL_ROOT) -C Build/ARK
 	$(MAKE) CIPL_ROOT=$(CIPL_ROOT) -C Build/PRO
 	$(MAKE) CIPL_ROOT=$(CIPL_ROOT) -C Build/LME
+	$(MAKE) CIPL_ROOT=$(CIPL_ROOT) -C Build/M33
 	$(MAKE) -C Installer
 	cp Installer/EBOOT.PBP dist/CustomIPL/
 	cp $(LIBS_DIR)/ipl_update.prx dist/CustomIPL/
@@ -38,6 +39,7 @@ clean:
 	$(MAKE) -C Payloadex/PRO/Ms clean
 	$(MAKE) -C Payloadex/LME/Nand clean
 	$(MAKE) -C Payloadex/LME/Ms clean
+	$(MAKE) -C Payloadex/M33/Ms clean
 	$(MAKE) -C NewIPL clean
 	$(MAKE) -C ClassicIPL/mainbinex clean
 	$(MAKE) -C ClassicIPL/combine clean

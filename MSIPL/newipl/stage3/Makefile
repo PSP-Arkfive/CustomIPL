@@ -17,6 +17,13 @@ endif
 endif
 endif
 
+# 5.00 and 5.50 load the stock IPL at 0x040f0000, the rest at 0x040ec000
+ifneq (,$(filter 500 550,$(PSP_FW)))
+IPL_SEEK = 65536
+else
+IPL_SEEK = 49152
+endif
+
 NEWIPL = ../../../NewIPL
 RESOURCES ?= ../../../Resources/$(PSP_FW)
 IPL_INPUT ?= $(RESOURCES)/nandipl_$(PSP_MODEL).bin
@@ -26,7 +33,7 @@ all:
 	$(MAKE) -C $(NEWIPL)/ipl_stage1_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DPSP_FW=$(PSP_FW) -DMSIPL=1"
 	dd if=$(NEWIPL)/ipl_stage1_payload/ipl_stage1_payload.bin of=ipl_$(PSP_MODEL).bin
 	$(PYTHON) $(CFWSDK)/build-tools/ipltools/unpack_ipl.py $(IPL_INPUT) ipl_$(PSP_MODEL).dec $(XOR_VAL)
-	dd if=ipl_$(PSP_MODEL).dec of=ipl_$(PSP_MODEL).bin bs=1 seek=49152
+	dd if=ipl_$(PSP_MODEL).dec of=ipl_$(PSP_MODEL).bin bs=1 seek=$(IPL_SEEK)
 	$(MAKE) clean -C $(NEWIPL)/ipl_stage2_payload
 	$(MAKE) clean -C $(NEWIPL)/ipl_stage1_payload
 	rm ipl_$(PSP_MODEL).dec

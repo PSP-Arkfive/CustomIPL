@@ -26,13 +26,26 @@
 #error 6.39 is supported only for Memory Stick IPL
 #endif
 #include "fw639.h"
+#elif (PSP_FW == 500 || PSP_FW == 550 || PSP_FW == 570)
+#ifndef MSIPL
+#error 5.xx is supported only for Memory Stick IPL
+#endif
+#include "fw5xx.h"
 #elif (PSP_FW == 660)
 #include "fw660.h"
 #else
 #error Unsupported Firmware
 #endif
 
+#ifndef IPL_ENTRY_ADDRESS
+#define IPL_ENTRY_ADDRESS 0x40ec000
+#endif
+
 #include "ipl_stage2_payload.h"
+
+#ifndef FW_570
+#define FW_570 0x05070010
+#endif
 
 void Dcache();
 void Icache();
@@ -297,6 +310,15 @@ int main()
 
         char* ofw_name = NULL;
         switch (fw_ver){
+            case FW_570:
+                ofw_name = "570";
+                break;
+            case FW_550:
+                ofw_name = "550";
+                break;
+            case FW_500:
+                ofw_name = "500";
+                break;
             case FW_639:
                 ofw_name = "639";
                 break;
@@ -315,7 +337,9 @@ int main()
     }
 #endif
 
+#ifdef ERASE_RAM_START
     _sw(0, ERASE_RAM_START);
+#endif
 
     _sw(0x3c08bfc0, RESET_VECTOR_ADDRESS);
     
@@ -327,5 +351,5 @@ int main()
     Dcache();
     Icache();
     
-    ((void (*)())0x40ec000)();
+    ((void (*)())IPL_ENTRY_ADDRESS)();
 }

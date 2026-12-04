@@ -15,7 +15,7 @@ LIBS = -liplsdk
 LIBDIR = $(PSPSDK)/lib
 LDFLAGS = -nostartfiles  -T linkfile.l -fdata-sections -ffunction-sections -Wl,--gc-sections
 
-main.o: fw620.h fw639.h fw620_639.h fw660.h
+main.o: fw620.h fw639.h fw620_639.h fw660.h fw5xx.h
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(CFWSDK)/build-tools/build_ipl.mak

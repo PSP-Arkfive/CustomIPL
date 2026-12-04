@@ -1,0 +1,12 @@
+PYTHON = $(shell which python3)
+PSPDEV = $(shell psp-config --pspdev-path)
+CFWSDK = $(PSPDEV)/share/psp-cfw-sdk
+BUILDTOOLS = $(CFWSDK)/build-tools
+
+PSP_CFW = M33
+
+.PHONY: all
+
+all: ipl_500 ipl_550 ipl_570
+
+include $(CIPL_ROOT)/Build/ms.mk
