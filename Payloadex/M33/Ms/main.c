@@ -15,9 +15,10 @@ BootLoadExConfig bleconf = {
         .FatOpen = &MsFatOpen,
         .FatRead = &MsFatRead,
         .FatClose = &MsFatClose,
+        .BtcnfPathHandler = &BtcnfPathHandlerM33
     },
     .extraPRXDecrypt = NULL,
-    .UnpackBootConfig = &UnpackBootConfigM33PSP,
+    .UnpackBootConfig = &UnpackBootConfigM33,
 };
 
 int cfwBoot(int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7)
