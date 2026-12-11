@@ -309,6 +309,17 @@ int main()
         #endif
 
         char* ofw_name = NULL;
+        if (fw_ver & SYSCON_RESUME_FW_TESTINGTOOL_FLAG) {
+            switch (fw_ver & ~SYSCON_RESUME_FW_TESTINGTOOL_FLAG){
+                case FW_502_TT_DEVKIT:
+                    ofw_name = "502TT";
+                    break;
+                case FW_555_TT_DEVKIT:
+                    ofw_name = "555TT";
+                    break;
+            }
+            fw_ver = 0;
+        }
         switch (fw_ver){
             case FW_570:
                 ofw_name = "570";

@@ -3,8 +3,12 @@ IPL_RESOURCES_639 ?= $(CIPL_ROOT)/Resources/639
 IPL_RESOURCES_500 ?= $(CIPL_ROOT)/Resources/500
 IPL_RESOURCES_550 ?= $(CIPL_ROOT)/Resources/550
 IPL_RESOURCES_570 ?= $(CIPL_ROOT)/Resources/570
+IPL_RESOURCES_502TT ?= $(CIPL_ROOT)/Resources/502TT
 
-.PHONY: ipl_620 ipl_639 ipl_500 ipl_550 ipl_570
+# Name of the Time Machine directory and package, differs from PSP_FW for Testing Tool
+TM_FW ?= $(PSP_FW)
+
+.PHONY: ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt
 .NOTPARALLEL:
 
 ipl_620: PSP_FW = 620
@@ -27,11 +31,17 @@ ipl_570: PSP_FW = 570
 ipl_570: PSP_MODELS = 04G 05G
 ipl_570: IPL_RESOURCES = $(IPL_RESOURCES_570)
 
-ipl_620 ipl_639 ipl_500 ipl_550 ipl_570:
+# The 5.02 Testing Tool IPL has the same stage 1/2 code as retail 5.00 (01G only)
+ipl_502tt: PSP_FW = 500
+ipl_502tt: TM_FW = 502TT
+ipl_502tt: PSP_MODELS = 01G
+ipl_502tt: IPL_RESOURCES = $(IPL_RESOURCES_502TT)
+
+ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt:
 	$(MAKE) -C $(CIPL_ROOT)/Payloadex/$(PSP_CFW)/Ms clean
-	$(MAKE) TM_PATH=/TM/$(PSP_FW)$(PSP_CFW) -C $(CIPL_ROOT)/Payloadex/$(PSP_CFW)/Ms
+	$(MAKE) TM_PATH=/TM/$(TM_FW)$(PSP_CFW) -C $(CIPL_ROOT)/Payloadex/$(PSP_CFW)/Ms
 	$(MAKE) -C $(CIPL_ROOT)/MSIPL/newipl/stage2 clean
-	$(MAKE) TM_PATH=/TM/$(PSP_FW)$(PSP_CFW) -C $(CIPL_ROOT)/MSIPL/newipl/stage2
+	$(MAKE) TM_PATH=/TM/$(TM_FW)$(PSP_CFW) -C $(CIPL_ROOT)/MSIPL/newipl/stage2
 	$(MAKE) -C $(CIPL_ROOT)/MSIPL/newipl/stage1 clean
 	$(CIPL_ROOT)/minilzo/testmini $(CIPL_ROOT)/MSIPL/newipl/stage2/msipl.bin $(CIPL_ROOT)/MSIPL/newipl/stage2/msipl.lzo
 	bin2c $(CIPL_ROOT)/MSIPL/newipl/stage2/msipl.lzo $(CIPL_ROOT)/MSIPL/newipl/stage1/msipl_compressed.h msipl_compressed
@@ -42,4 +52,4 @@ ipl_620 ipl_639 ipl_500 ipl_550 ipl_570:
 		lower_model=$$(echo $$model | tr A-Z a-z); \
 		mv $(CIPL_ROOT)/MSIPL/newipl/stage3/ipl_$$model.bin $(CIPL_ROOT)/MSIPL/newipl/msipl_$$lower_model.bin; \
 	done
-	cd $(CIPL_ROOT) && $(PYTHON) $(BUILDTOOLS)/pack/pack.py -p dist/CustomIPL/CIPL$(PSP_FW).$(PSP_CFW) Build/pkg_$(PSP_FW)_ms.txt -s
+	cd $(CIPL_ROOT) && $(PYTHON) $(BUILDTOOLS)/pack/pack.py -p dist/CustomIPL/CIPL$(TM_FW).$(PSP_CFW) Build/pkg_$(TM_FW)_ms.txt -s

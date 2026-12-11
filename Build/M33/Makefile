@@ -7,6 +7,6 @@ PSP_CFW = M33
 
 .PHONY: all
 
-all: ipl_500 ipl_550 ipl_570
+all: ipl_500 ipl_550 ipl_570 ipl_502tt
 
 include $(CIPL_ROOT)/Build/ms.mk
