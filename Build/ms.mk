@@ -4,11 +4,12 @@ IPL_RESOURCES_500 ?= $(CIPL_ROOT)/Resources/500
 IPL_RESOURCES_550 ?= $(CIPL_ROOT)/Resources/550
 IPL_RESOURCES_570 ?= $(CIPL_ROOT)/Resources/570
 IPL_RESOURCES_502TT ?= $(CIPL_ROOT)/Resources/502TT
+IPL_RESOURCES_555TT ?= $(CIPL_ROOT)/Resources/555TT
 
 # Name of the Time Machine directory and package, differs from PSP_FW for Testing Tool
 TM_FW ?= $(PSP_FW)
 
-.PHONY: ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt
+.PHONY: ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt ipl_555tt
 .NOTPARALLEL:
 
 ipl_620: PSP_FW = 620
@@ -37,7 +38,13 @@ ipl_502tt: TM_FW = 502TT
 ipl_502tt: PSP_MODELS = 01G
 ipl_502tt: IPL_RESOURCES = $(IPL_RESOURCES_502TT)
 
-ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt:
+# The 5.55 Testing Tool IPL is built with the retail 5.50 stage 1/2 code (01G only)
+ipl_555tt: PSP_FW = 550
+ipl_555tt: TM_FW = 555TT
+ipl_555tt: PSP_MODELS = 01G
+ipl_555tt: IPL_RESOURCES = $(IPL_RESOURCES_555TT)
+
+ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt ipl_555tt:
 	$(MAKE) -C $(CIPL_ROOT)/Payloadex/$(PSP_CFW)/Ms clean
 	$(MAKE) TM_PATH=/TM/$(TM_FW)$(PSP_CFW) -C $(CIPL_ROOT)/Payloadex/$(PSP_CFW)/Ms
 	$(MAKE) -C $(CIPL_ROOT)/MSIPL/newipl/stage2 clean
