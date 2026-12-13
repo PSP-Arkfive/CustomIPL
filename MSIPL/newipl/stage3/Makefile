@@ -27,10 +27,11 @@ endif
 NEWIPL = ../../../NewIPL
 RESOURCES ?= ../../../Resources/$(PSP_FW)
 IPL_INPUT ?= $(RESOURCES)/nandipl_$(PSP_MODEL).bin
+TM_FW ?= $(PSP_FW)
 
 all:
 	$(MAKE) PSP_CFW=$(PSP_CFW) -C $(NEWIPL)/ipl_stage2_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DMSIPL=1"
-	$(MAKE) -C $(NEWIPL)/ipl_stage1_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DPSP_FW=$(PSP_FW) -DMSIPL=1"
+	$(MAKE) -C $(NEWIPL)/ipl_stage1_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DPSP_FW=$(PSP_FW) -DMSIPL=1 $(if $(filter 555TT,$(TM_FW)),-DPSP_555TT=1)"
 	dd if=$(NEWIPL)/ipl_stage1_payload/ipl_stage1_payload.bin of=ipl_$(PSP_MODEL).bin
 	$(PYTHON) $(CFWSDK)/build-tools/ipltools/unpack_ipl.py $(IPL_INPUT) ipl_$(PSP_MODEL).dec $(XOR_VAL)
 	dd if=ipl_$(PSP_MODEL).dec of=ipl_$(PSP_MODEL).bin bs=1 seek=$(IPL_SEEK)

@@ -38,7 +38,7 @@ ipl_502tt: TM_FW = 502TT
 ipl_502tt: PSP_MODELS = 01G
 ipl_502tt: IPL_RESOURCES = $(IPL_RESOURCES_502TT)
 
-# The 5.55 Testing Tool IPL is built with the retail 5.50 stage 1/2 code (01G only)
+# The 5.55 Testing Tool IPL shares the 5.50 stage-one layout (01G only).
 ipl_555tt: PSP_FW = 550
 ipl_555tt: TM_FW = 555TT
 ipl_555tt: PSP_MODELS = 01G
@@ -55,7 +55,7 @@ ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt ipl_555tt:
 	$(MAKE) -C $(CIPL_ROOT)/MSIPL/newipl/stage1
 	$(PYTHON) $(BUILDTOOLS)/ipltools/make_ipl.py $(CIPL_ROOT)/MSIPL/newipl/stage1/msipl.bin $(CIPL_ROOT)/MSIPL/newipl/stage1/ipl.bin reset_block 0x4000000
 	@set -e; for model in $(PSP_MODELS); do \
-		$(MAKE) PSP_MODEL=$$model PSP_FW=$(PSP_FW) PSP_CFW=$(PSP_CFW) IPL_INPUT="$(IPL_RESOURCES)/nandipl_$$model.bin" -C $(CIPL_ROOT)/MSIPL/newipl/stage3; \
+		$(MAKE) PSP_MODEL=$$model PSP_FW=$(PSP_FW) TM_FW=$(TM_FW) PSP_CFW=$(PSP_CFW) IPL_INPUT="$(IPL_RESOURCES)/nandipl_$$model.bin" -C $(CIPL_ROOT)/MSIPL/newipl/stage3; \
 		lower_model=$$(echo $$model | tr A-Z a-z); \
 		mv $(CIPL_ROOT)/MSIPL/newipl/stage3/ipl_$$model.bin $(CIPL_ROOT)/MSIPL/newipl/msipl_$$lower_model.bin; \
 	done
