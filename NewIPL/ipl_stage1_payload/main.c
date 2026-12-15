@@ -309,23 +309,20 @@ int main()
         #endif
 
         char* ofw_name = NULL;
-        if (fw_ver & SYSCON_RESUME_FW_TESTINGTOOL_FLAG) {
-            switch (fw_ver & ~SYSCON_RESUME_FW_TESTINGTOOL_FLAG){
-                case FW_502_TT_DEVKIT:
-                    ofw_name = "502TT";
-                    break;
-                case FW_555_TT_DEVKIT:
-                    ofw_name = "555TT";
-                    break;
-            }
-            fw_ver = 0;
-        }
+        int is_tt = (fw_ver & SYSCON_RESUME_FW_TESTINGTOOL_FLAG);
+        
         switch (fw_ver){
             case FW_570:
                 ofw_name = "570";
                 break;
+            case FW_555:
+                ofw_name = "555";
+                break;
             case FW_550:
                 ofw_name = "550";
+                break;
+            case FW_502:
+                ofw_name = "502";
                 break;
             case FW_500:
                 ofw_name = "500";
@@ -341,6 +338,7 @@ int main()
             char path[64];
             strcpy(path, "/TM/");
             strcat(path, ofw_name);
+            if (is_tt) strcat(path, "TT");
             strncat(path, (char*)&cfw_name, sizeof(cfw_name));
             strcat(path, "/msipl.raw");
             bootTimeMachine(path);
