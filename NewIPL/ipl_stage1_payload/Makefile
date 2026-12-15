@@ -16,7 +16,6 @@ LIBDIR = $(PSPSDK)/lib
 LDFLAGS = -nostartfiles  -T linkfile.l -fdata-sections -ffunction-sections -Wl,--gc-sections
 
 ifeq ($(PSP_FW),401)
-OBJS += hmac401.o
 ifdef BOOTLOADEX_LIB
 $(TARGET).elf: $(BOOTLOADEX_LIB)
 else

@@ -21,8 +21,6 @@
 #error 4.01 is supported only for Memory Stick IPL
 #endif
 #include "fw401.h"
-extern const u8 _binary_record_bin_start[32];
-#define rom_hmac _binary_record_bin_start
 #if IPL_02G
 extern void *seed_key_401[];
 #endif

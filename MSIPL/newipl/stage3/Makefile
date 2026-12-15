@@ -37,8 +37,6 @@ all: check_401_inputs
 check_401_inputs:
 	@test "$(PSP_CFW)" = M33 && { test "$(PSP_MODEL)" = 01G || test "$(PSP_MODEL)" = 02G; } || \
 		{ echo "4.01 stage-three build requires PSP_CFW=M33 and PSP_MODEL=01G or 02G" >&2; exit 1; }
-	@test -n "$(PSPDECRYPT_SOURCE)" && test -f "$(PSPDECRYPT_SOURCE)/ipl_decrypt.cpp" || \
-		{ echo "Set PSPDECRYPT_SOURCE to the local pspdecrypt source directory" >&2; exit 1; }
 	@test -f "$(IPL_INPUT)" || { echo "Missing 4.01 IPL input: $(IPL_INPUT)" >&2; exit 1; }
 endif
 
@@ -50,7 +48,15 @@ endif
 	$(MAKE) PSP_CFW=$(PSP_CFW) -C $(NEWIPL)/ipl_stage2_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DMSIPL=1"
 ifeq ($(PSP_FW),401)
 	$(PYTHON) $(CFWSDK)/build-tools/ipltools/unpack_ipl.py "$(IPL_INPUT)" ipl_$(PSP_MODEL).dec $(XOR_VAL)
-	$(PYTHON) $(CIPL_ROOT)/Build/generate_401_hmac.py --source "$(PSPDECRYPT_SOURCE)/ipl_decrypt.cpp" --stage1 ipl_$(PSP_MODEL).dec --model $(PSP_MODEL) --output $(NEWIPL)/ipl_stage1_payload/hmac401.o
+	@expected_size=$(if $(filter 01G,$(PSP_MODEL)),135120,135376); \
+		test "$$(wc -c < ipl_$(PSP_MODEL).dec)" -eq "$$expected_size" || \
+		{ echo "Unexpected 4.01 $(PSP_MODEL) stage-one size" >&2; exit 1; }; \
+		for check in 92:0f04063c 96:801fc624 3768:32c3030d; do \
+			offset=$${check%:*}; expected=$${check#*:}; \
+			actual=$$(od -An -tx1 -j "$$offset" -N 4 ipl_$(PSP_MODEL).dec | tr -d '[:space:]'); \
+			test "$$actual" = "$$expected" || \
+			{ echo "Unexpected 4.01 $(PSP_MODEL) stage-one instructions" >&2; exit 1; }; \
+		done
 	$(MAKE) PSP_FW=401 -C $(NEWIPL)/ipl_stage1_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DPSP_FW=401 -DMSIPL=1"
 else
 	$(MAKE) -C $(NEWIPL)/ipl_stage1_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DPSP_FW=$(PSP_FW) -DMSIPL=1 $(if $(filter 555TT,$(TM_FW)),-DPSP_555TT=1)"
@@ -60,7 +66,7 @@ ifeq ($(PSP_FW),401)
 endif
 	dd if=$(NEWIPL)/ipl_stage1_payload/ipl_stage1_payload.bin of=ipl_$(PSP_MODEL).bin
 ifneq ($(PSP_FW),401)
-	$(PYTHON) $(CFWSDK)/build-tools/ipltools/unpack_ipl.py $(IPL_INPUT) ipl_$(PSP_MODEL).dec $(XOR_VAL)
+	$(PYTHON) $(CFWSDK)/build-tools/ipltools/unpack_ipl.py "$(IPL_INPUT)" ipl_$(PSP_MODEL).dec $(XOR_VAL)
 endif
 	dd if=ipl_$(PSP_MODEL).dec of=ipl_$(PSP_MODEL).bin bs=1 seek=$(IPL_SEEK)
 	$(MAKE) clean -C $(NEWIPL)/ipl_stage2_payload
