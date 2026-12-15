@@ -10,6 +10,9 @@ CFLAGS = -Os -G0 -Wall -fno-pic -std=c99 $(BFLAGS) -fdata-sections -ffunction-se
 ifneq ($(TM_PATH),)
 CFLAGS += -DTM_PATH=\"$(TM_PATH)\"
 endif
+ifeq ($(PSP_FW),401)
+CFLAGS += -DPSP_FW=401
+endif
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti 
 ASFLAGS = $(CFLAGS)
 

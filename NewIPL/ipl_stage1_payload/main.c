@@ -16,7 +16,17 @@
 #include "uart.h"
 #endif
 
-#if (PSP_FW == 620)
+#if (PSP_FW == 401)
+#ifndef MSIPL
+#error 4.01 is supported only for Memory Stick IPL
+#endif
+#include "fw401.h"
+extern const u8 _binary_record_bin_start[32];
+#define rom_hmac _binary_record_bin_start
+#if IPL_02G
+extern void *seed_key_401[];
+#endif
+#elif (PSP_FW == 620)
 #ifndef MSIPL
 #error 6.20 is supported only for Memory Stick IPL
 #endif
@@ -199,8 +209,15 @@ int unlockSyscon()
 #ifdef SET_SEED_ADDRESS
 int set_seed(u8 *xor_key, u8 *random_key, u8 *random_key_dec_resp_dec)
 {
+#if PSP_FW == 401
+    const u8 *seed = seed_key_401[1];
+    if (!seed)
+        return -1;
+    memcpy((void *)0xBFC00210, seed + 16, 16);
+#else
     for (int i = 0; i < sizeof(seed_xor); i++)
         *(u8 *) (0xBFC00210 + i) ^= seed_xor[i];
+#endif
 
     return 0;
 }
@@ -311,7 +328,7 @@ int main()
         char* ofw_name = NULL;
         int is_tt = (fw_ver & SYSCON_RESUME_FW_TESTINGTOOL_FLAG);
         
-        switch (fw_ver){
+        switch (fw_ver & ~SYSCON_RESUME_FW_TESTINGTOOL_FLAG){
             case FW_570:
                 ofw_name = "570";
                 break;
@@ -326,6 +343,9 @@ int main()
                 break;
             case FW_500:
                 ofw_name = "500";
+                break;
+            case FW_401:
+                ofw_name = "401";
                 break;
             case FW_639:
                 ofw_name = "639";

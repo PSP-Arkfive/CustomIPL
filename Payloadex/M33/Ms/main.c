@@ -4,7 +4,6 @@
 #include <syscon.h>
 #include <comms.h>
 
-// M33-7 is unfinished: PRX decrypt hook and path handler are left unset for now
 BootLoadExConfig bleconf = {
     .boot_type = TYPE_PAYLOADEX,
     .boot_storage = MS_BOOT,
@@ -17,7 +16,11 @@ BootLoadExConfig bleconf = {
         .FatClose = &MsFatClose,
         .BtcnfPathHandler = &BtcnfPathHandlerM33
     },
+#if defined(PSP_FW) && PSP_FW == 401
+    .extraPRXDecrypt = M33PRXDecrypt,
+#else
     .extraPRXDecrypt = NULL,
+#endif
     .UnpackBootConfig = &UnpackBootConfigM33,
 };
 

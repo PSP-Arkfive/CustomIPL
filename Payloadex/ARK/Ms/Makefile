@@ -34,6 +34,6 @@ $(TARGET): main.elf
 	@echo GET $@
 
 clean:
-	rm -rf *~ *.s *.o *.elf *.lzo $(TARGET) payload.h $(EXTRA_CLEAN)
+	rm -f *~ *.s *.o *.elf *.lzo $(TARGET) payload.h $(EXTRA_CLEAN)
 
 include $(CFWSDK)/build-tools/beauty_bin.mak

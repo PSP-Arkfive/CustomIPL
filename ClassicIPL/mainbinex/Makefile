@@ -29,7 +29,7 @@ $(TARGET): main.elf
 	@echo GET $@
 
 clean:
-	rm -rf *~ *.s *.o *.elf nand_payloadex.bin nand_payloadex.h $(TARGET) $(EXTRA_CLEAN)
+	rm -f *~ *.s *.o *.elf nand_payloadex.bin nand_payloadex.h $(TARGET) $(EXTRA_CLEAN)
 
 
 include $(CFWSDK)/build-tools/beauty_bin.mak

@@ -15,7 +15,16 @@ LIBS = -liplsdk
 LIBDIR = $(PSPSDK)/lib
 LDFLAGS = -nostartfiles  -T linkfile.l -fdata-sections -ffunction-sections -Wl,--gc-sections
 
-main.o: fw620.h fw639.h fw620_639.h fw660.h fw5xx.h
+ifeq ($(PSP_FW),401)
+OBJS += hmac401.o
+ifdef BOOTLOADEX_LIB
+$(TARGET).elf: $(BOOTLOADEX_LIB)
+else
+LIBS += -lbootloadex
+endif
+endif
+
+main.o: fw620.h fw639.h fw620_639.h fw660.h fw5xx.h fw401.h
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(CFWSDK)/build-tools/build_ipl.mak
