@@ -24,6 +24,14 @@
 #if IPL_02G
 extern void *seed_key_401[];
 #endif
+#elif (PSP_FW == 420)
+#ifndef MSIPL
+#error 4.20 is supported only for Memory Stick IPL
+#endif
+#include "fw420.h"
+#if IPL_02G || IPL_03G
+extern void *seed_key_420[];
+#endif
 #elif (PSP_FW == 620)
 #ifndef MSIPL
 #error 6.20 is supported only for Memory Stick IPL
@@ -53,6 +61,9 @@ extern void *seed_key_401[];
 
 #ifndef FW_570
 #define FW_570 0x05070010
+#endif
+#ifndef FW_420
+#define FW_420 0x04020010
 #endif
 
 void Dcache();
@@ -209,6 +220,12 @@ int set_seed(u8 *xor_key, u8 *random_key, u8 *random_key_dec_resp_dec)
 {
 #if PSP_FW == 401
     const u8 *seed = seed_key_401[1];
+#elif PSP_FW == 420 && IPL_03G
+    const u8 *seed = seed_key_420[2];
+#elif PSP_FW == 420
+    const u8 *seed = seed_key_420[1];
+#endif
+#if PSP_FW == 401 || PSP_FW == 420
     if (!seed)
         return -1;
     memcpy((void *)0xBFC00210, seed + 16, 16);
@@ -344,6 +361,9 @@ int main()
                 break;
             case FW_401:
                 ofw_name = "401";
+                break;
+            case FW_420:
+                ofw_name = "420";
                 break;
             case FW_639:
                 ofw_name = "639";

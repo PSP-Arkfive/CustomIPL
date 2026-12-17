@@ -16,12 +16,15 @@ BootLoadExConfig bleconf = {
         .FatClose = &MsFatClose,
         .BtcnfPathHandler = &BtcnfPathHandlerM33
     },
-#if defined(PSP_FW) && PSP_FW == 401
+#if defined(PSP_FW) && (PSP_FW == 401 || PSP_FW == 420)
     .extraPRXDecrypt = M33PRXDecrypt,
 #else
     .extraPRXDecrypt = NULL,
 #endif
     .UnpackBootConfig = &UnpackBootConfigM33,
+#if defined(PSP_FW) && PSP_FW == 420
+    .seed_key = seed_key_420,
+#endif
 };
 
 int cfwBoot(int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7)

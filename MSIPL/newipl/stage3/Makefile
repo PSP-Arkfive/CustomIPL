@@ -17,8 +17,7 @@ endif
 endif
 endif
 
-# 4.01, 5.00 and 5.50 load the stock IPL at 0x040f0000, the rest at 0x040ec000
-ifneq (,$(filter 401 500 550,$(PSP_FW)))
+ifneq (,$(filter 401 420 500 550,$(PSP_FW)))
 IPL_SEEK = 65536
 else
 IPL_SEEK = 49152
@@ -29,46 +28,70 @@ CIPL_ROOT ?= $(abspath ../../..)
 RESOURCES ?= ../../../Resources/$(PSP_FW)
 IPL_INPUT ?= $(RESOURCES)/nandipl_$(PSP_MODEL).bin
 TM_FW ?= $(PSP_FW)
+FW_4XX = 4.$(patsubst 4%,%,$(PSP_FW))
 
-ifeq ($(PSP_FW),401)
-all: check_401_inputs
+ifneq (,$(filter 401 420,$(PSP_FW)))
+all: check_4xx_inputs
 
-.PHONY: check_401_inputs
-check_401_inputs:
+.PHONY: check_4xx_inputs
+check_4xx_inputs:
+ifeq ($(PSP_FW),420)
+	@test "$(PSP_CFW)" = M33 && test "$(PSP_MODEL)" = 03G && test "$(TM_FW)" = 420 || \
+		{ echo "4.20 stage-three build requires PSP_CFW=M33, PSP_MODEL=03G and TM_FW=420" >&2; exit 1; }
+else
 	@test "$(PSP_CFW)" = M33 && { test "$(PSP_MODEL)" = 01G || test "$(PSP_MODEL)" = 02G; } || \
-		{ echo "4.01 stage-three build requires PSP_CFW=M33 and PSP_MODEL=01G or 02G" >&2; exit 1; }
-	@test -f "$(IPL_INPUT)" || { echo "Missing 4.01 IPL input: $(IPL_INPUT)" >&2; exit 1; }
+		{ echo "$(FW_4XX) stage-three build requires PSP_CFW=M33 and PSP_MODEL=01G or 02G" >&2; exit 1; }
+endif
+	@test -f "$(IPL_INPUT)" || { echo "Missing $(FW_4XX) IPL input: $(IPL_INPUT)" >&2; exit 1; }
+
+.PHONY: check_4xx_image
+check_4xx_image:
+	@case "$(PSP_FW):$(PSP_MODEL)" in \
+		401:01G) expected_size=135120; checks="92:0f04063c 96:801fc624 3768:32c3030d" ;; \
+		401:02G) expected_size=135376; checks="92:0f04063c 96:801fc624 3768:32c3030d" ;; \
+		420:03G) expected_size=132848; checks="280:d0bf083c 556:0004193c 3768:32c3030d" ;; \
+		*) echo "Unsupported $(FW_4XX) $(PSP_MODEL) stage-one image" >&2; exit 1 ;; \
+	esac; \
+	test "$$(wc -c < ipl_$(PSP_MODEL).dec)" -eq "$$expected_size" || \
+		{ echo "Unexpected $(FW_4XX) $(PSP_MODEL) stage-one size" >&2; exit 1; }; \
+	for check in $$checks; do \
+		offset=$${check%:*}; expected=$${check#*:}; \
+		actual=$$(od -An -tx1 -j "$$offset" -N 4 ipl_$(PSP_MODEL).dec | tr -d '[:space:]'); \
+		test "$$actual" = "$$expected" || \
+		{ echo "Unexpected $(FW_4XX) $(PSP_MODEL) stage-one instructions" >&2; exit 1; }; \
+	done
 endif
 
 all:
-ifeq ($(PSP_FW),401)
+ifneq (,$(filter 401 420,$(PSP_FW)))
 	$(MAKE) clean -C $(NEWIPL)/ipl_stage2_payload
 	$(MAKE) clean -C $(NEWIPL)/ipl_stage1_payload
 endif
 	$(MAKE) PSP_CFW=$(PSP_CFW) -C $(NEWIPL)/ipl_stage2_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DMSIPL=1"
-ifeq ($(PSP_FW),401)
+ifeq ($(PSP_FW),420)
+	@test -s $(NEWIPL)/ipl_stage2_payload/ipl_stage2_payload.bin && \
+		test "$$(wc -c < $(NEWIPL)/ipl_stage2_payload/ipl_stage2_payload.bin)" -le 16384 || \
+		{ echo "4.20 stage-two payload exceeds scratchpad" >&2; exit 1; }
+endif
+ifneq (,$(filter 401 420,$(PSP_FW)))
 	$(PYTHON) $(CFWSDK)/build-tools/ipltools/unpack_ipl.py "$(IPL_INPUT)" ipl_$(PSP_MODEL).dec $(XOR_VAL)
-	@expected_size=$(if $(filter 01G,$(PSP_MODEL)),135120,135376); \
-		test "$$(wc -c < ipl_$(PSP_MODEL).dec)" -eq "$$expected_size" || \
-		{ echo "Unexpected 4.01 $(PSP_MODEL) stage-one size" >&2; exit 1; }; \
-		for check in 92:0f04063c 96:801fc624 3768:32c3030d; do \
-			offset=$${check%:*}; expected=$${check#*:}; \
-			actual=$$(od -An -tx1 -j "$$offset" -N 4 ipl_$(PSP_MODEL).dec | tr -d '[:space:]'); \
-			test "$$actual" = "$$expected" || \
-			{ echo "Unexpected 4.01 $(PSP_MODEL) stage-one instructions" >&2; exit 1; }; \
-		done
-	$(MAKE) PSP_FW=401 -C $(NEWIPL)/ipl_stage1_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DPSP_FW=401 -DMSIPL=1"
+	$(MAKE) PSP_FW=$(PSP_FW) PSP_MODEL=$(PSP_MODEL) check_4xx_image
+	$(MAKE) PSP_FW=$(PSP_FW) -C $(NEWIPL)/ipl_stage1_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DPSP_FW=$(PSP_FW) -DMSIPL=1"
 else
 	$(MAKE) -C $(NEWIPL)/ipl_stage1_payload BFLAGS="-DIPL_$(PSP_MODEL) -DPSP_MODEL=$(PSP_MODEL) -DPSP_FW=$(PSP_FW) -DMSIPL=1 $(if $(filter 555TT,$(TM_FW)),-DPSP_555TT=1)"
 endif
-ifeq ($(PSP_FW),401)
-	@test "$$(wc -c < $(NEWIPL)/ipl_stage1_payload/ipl_stage1_payload.bin)" -le $(IPL_SEEK) || { echo "4.01 stage-one payload overlaps the stock IPL" >&2; exit 1; }
+ifneq (,$(filter 401 420,$(PSP_FW)))
+	@test "$$(wc -c < $(NEWIPL)/ipl_stage1_payload/ipl_stage1_payload.bin)" -le $(IPL_SEEK) || { echo "$(FW_4XX) stage-one payload overlaps the stock IPL" >&2; exit 1; }
 endif
 	dd if=$(NEWIPL)/ipl_stage1_payload/ipl_stage1_payload.bin of=ipl_$(PSP_MODEL).bin
-ifneq ($(PSP_FW),401)
+ifeq (,$(filter 401 420,$(PSP_FW)))
 	$(PYTHON) $(CFWSDK)/build-tools/ipltools/unpack_ipl.py "$(IPL_INPUT)" ipl_$(PSP_MODEL).dec $(XOR_VAL)
 endif
 	dd if=ipl_$(PSP_MODEL).dec of=ipl_$(PSP_MODEL).bin bs=1 seek=$(IPL_SEEK)
+ifeq ($(PSP_FW),420)
+	@test "$$(wc -c < ipl_$(PSP_MODEL).bin)" -eq 198384 || \
+		{ echo "Unexpected 4.20 03G packaged image size" >&2; exit 1; }
+endif
 	$(MAKE) clean -C $(NEWIPL)/ipl_stage2_payload
 	$(MAKE) clean -C $(NEWIPL)/ipl_stage1_payload
 	rm ipl_$(PSP_MODEL).dec

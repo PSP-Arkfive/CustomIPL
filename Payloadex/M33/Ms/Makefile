@@ -1,8 +1,8 @@
 include ../../ARK/Ms/Makefile
 
 CFLAGS += -DTM_PATH=\"$(TM_PATH)\"
-ifeq ($(PSP_FW),401)
-CFLAGS += -DPSP_FW=401
+ifneq (,$(filter 401 420,$(PSP_FW)))
+CFLAGS += -DPSP_FW=$(PSP_FW)
 ifdef BOOTLOADEX_INCLUDE
 INCDIR := $(BOOTLOADEX_INCLUDE) $(INCDIR)
 endif

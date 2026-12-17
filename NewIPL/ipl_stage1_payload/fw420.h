@@ -1,0 +1,19 @@
+/* The 03G hook sites are statically checked but not hardware verified. */
+#if PSP_FW != 420 || !IPL_03G || IPL_01G || IPL_02G || \
+    IPL_04G || IPL_05G || IPL_07G || IPL_09G || IPL_11G
+#error The 4.20 stage-one payload supports only 03G
+#endif
+
+#define IPL_ENTRY_ADDRESS 0x40f0000
+#define RESET_VECTOR_ADDRESS 0x40f0118
+#define PRE_STAGE2_ADDR 0x40f022c
+#define ROM_HMAC_ADDRESS 0x40f0eb8
+#define STAGE2_PATCH_INJECTION_ADDRESS 0x400035c
+
+#define CLEAR_STRACHPAD_ADDRESS 0x4001204
+#define SET_SEED_ADDRESS 0x4001154
+#define ENTRY_POINT_ADDRESS 0x400d0a8
+u8 rom_hmac[] = {
+0xd1, 0x2e, 0x3e, 0x10, 0xd0, 0xc0, 0xa7, 0x77, 0x55, 0x3d, 0x79, 0x66, 0x46, 0xaa, 0xa1, 0x48,
+0x6d, 0xdf, 0x08, 0x8f, 0x0b, 0x09, 0x18, 0x9b, 0xdd, 0x38, 0x85, 0x74, 0x00, 0x00, 0x00, 0x00
+};
