@@ -1,7 +1,7 @@
 /* The 03G hook sites are statically checked but not hardware verified. */
-#if PSP_FW != 420 || !IPL_03G || IPL_01G || IPL_02G || \
+#if (PSP_FW != 420 && PSP_FW != 421) || !IPL_03G || IPL_01G || IPL_02G || \
     IPL_04G || IPL_05G || IPL_07G || IPL_09G || IPL_11G
-#error The 4.20 stage-one payload supports only 03G
+#error The 4.20/4.21 stage-one payload supports only 03G
 #endif
 
 #define IPL_ENTRY_ADDRESS 0x40f0000

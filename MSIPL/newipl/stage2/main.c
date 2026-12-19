@@ -49,7 +49,7 @@ int entry()
 
     char* path = TM_PATH "/msipl_11g.bin";
     void* load_addr = (void*)0x40e0000;
-#if PSP_FW == 401 || PSP_FW == 420
+#if PSP_FW == 401 || (PSP_FW == 420 || PSP_FW == 421)
     int expected_size = 0;
 #endif
     if (tachyon_version <= 0x00400000) {
@@ -64,7 +64,7 @@ int entry()
 #endif
     } else if (tachyon_version == 0x00600000) {
         path = TM_PATH "/msipl_03g.bin";
-#if PSP_FW == 420
+#if (PSP_FW == 420 || PSP_FW == 421)
         expected_size = 0x306f0;
 #endif
     } else if (baryon_version == 0x002C4000) {
@@ -77,19 +77,19 @@ int entry()
         path = TM_PATH "/msipl_09g.bin";
     }
 
-#if PSP_FW == 401 || PSP_FW == 420
+#if PSP_FW == 401 || (PSP_FW == 420 || PSP_FW == 421)
     if (!expected_size)
         return -1;
 #endif
     if (MsFatMount() < 0 || MsFatOpen(path) < 0)
         return -1;
-#if PSP_FW == 420
+#if (PSP_FW == 420 || PSP_FW == 421)
     int bytes_read = MsFatRead(load_addr, expected_size + 1);
 #else
     int bytes_read = MsFatRead(load_addr, 0xec000);
 #endif
     MsFatClose();
-#if PSP_FW == 401 || PSP_FW == 420
+#if PSP_FW == 401 || (PSP_FW == 420 || PSP_FW == 421)
     if (bytes_read != expected_size)
 #else
     if (bytes_read <= 0xc000)

@@ -15,7 +15,7 @@ LIBS = -liplsdk
 LIBDIR = $(PSPSDK)/lib
 LDFLAGS = -nostartfiles  -T linkfile.l -fdata-sections -ffunction-sections -Wl,--gc-sections
 
-ifneq (,$(filter 401 420,$(PSP_FW)))
+ifneq (,$(filter 401 420 421,$(PSP_FW)))
 ifdef BOOTLOADEX_LIB
 $(TARGET).elf: $(BOOTLOADEX_LIB)
 else

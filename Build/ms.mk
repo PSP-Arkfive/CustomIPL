@@ -2,6 +2,7 @@ IPL_RESOURCES_620 ?= $(CIPL_ROOT)/Resources/620
 IPL_RESOURCES_639 ?= $(CIPL_ROOT)/Resources/639
 IPL_RESOURCES_401 ?= $(CIPL_ROOT)/Resources/401
 IPL_RESOURCES_420 ?= $(CIPL_ROOT)/Resources/420
+IPL_RESOURCES_421 ?= $(CIPL_ROOT)/Resources/421
 IPL_RESOURCES_500 ?= $(CIPL_ROOT)/Resources/500
 IPL_RESOURCES_550 ?= $(CIPL_ROOT)/Resources/550
 IPL_RESOURCES_570 ?= $(CIPL_ROOT)/Resources/570
@@ -10,7 +11,7 @@ IPL_RESOURCES_555TT ?= $(CIPL_ROOT)/Resources/555TT
 # Name of the Time Machine directory and package, differs from PSP_FW for Testing Tool
 TM_FW ?= $(PSP_FW)
 
-.PHONY: ipl_401 check_401_inputs ipl_420 check_420_inputs ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt ipl_555tt
+.PHONY: ipl_401 check_401_inputs ipl_420 check_420_inputs ipl_421 check_421_inputs ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt ipl_555tt
 .NOTPARALLEL:
 
 ipl_401: override PSP_FW = 401
@@ -36,6 +37,23 @@ check_420_inputs:
 	@test "$(PSP_CFW)" = M33 && test "$(PSP_FW)" = 420 && test "$(TM_FW)" = 420 && test "$(PSP_MODELS)" = 03G || \
 		{ echo "4.20 IPL build requires PSP_CFW=M33, firmware 420 and model 03G" >&2; exit 1; }
 	@test -f "$(IPL_RESOURCES)/nandipl_03G.bin" || { echo "Missing 4.20 03G stock IPL resource" >&2; exit 1; }
+	@archive="$(if $(BOOTLOADEX_LIB),$(BOOTLOADEX_LIB),$(shell psp-config --pspsdk-path)/lib/libbootloadex.a)"; \
+		test -f "$$archive" && psp-nm -g "$$archive" | grep -q ' [DR] seed_key_420$$' || \
+		{ echo "BootLoadEx archive does not provide seed_key_420: $$archive" >&2; exit 1; }
+	@header="$(if $(BOOTLOADEX_INCLUDE),$(BOOTLOADEX_INCLUDE),$(shell psp-config --pspsdk-path)/include)/bootloadex.h"; \
+		test -f "$$header" && grep -q 'seed_key_420' "$$header" || \
+		{ echo "BootLoadEx header does not declare seed_key_420: $$header" >&2; exit 1; }
+	@mkdir -p "$(CIPL_ROOT)/dist/CustomIPL"
+
+ipl_421: override PSP_FW = 421
+ipl_421: PSP_MODELS = 03G
+ipl_421: IPL_RESOURCES = $(IPL_RESOURCES_421)
+ipl_421: check_421_inputs
+
+check_421_inputs:
+	@test "$(PSP_CFW)" = M33 && test "$(PSP_FW)" = 421 && test "$(TM_FW)" = 421 && test "$(PSP_MODELS)" = 03G || \
+		{ echo "4.21 IPL build requires PSP_CFW=M33, firmware 421 and model 03G" >&2; exit 1; }
+	@test -f "$(IPL_RESOURCES)/nandipl_03G.bin" || { echo "Missing 4.21 03G stock IPL resource" >&2; exit 1; }
 	@archive="$(if $(BOOTLOADEX_LIB),$(BOOTLOADEX_LIB),$(shell psp-config --pspsdk-path)/lib/libbootloadex.a)"; \
 		test -f "$$archive" && psp-nm -g "$$archive" | grep -q ' [DR] seed_key_420$$' || \
 		{ echo "BootLoadEx archive does not provide seed_key_420: $$archive" >&2; exit 1; }
@@ -76,13 +94,13 @@ ipl_555tt: TM_FW = 555TT
 ipl_555tt: PSP_MODELS = 01G
 ipl_555tt: IPL_RESOURCES = $(IPL_RESOURCES_555TT)
 
-ipl_401 ipl_420 ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt ipl_555tt:
+ipl_401 ipl_420 ipl_421 ipl_620 ipl_639 ipl_500 ipl_550 ipl_570 ipl_502tt ipl_555tt:
 	$(MAKE) -C $(CIPL_ROOT)/Payloadex/$(PSP_CFW)/Ms clean
 	$(MAKE) TM_PATH=/TM/$(TM_FW)$(PSP_CFW) PSP_FW=$(PSP_FW) -C $(CIPL_ROOT)/Payloadex/$(PSP_CFW)/Ms
-	@if test "$(PSP_FW)" = 420; then \
+	@if test "$(PSP_FW)" = 420 || test "$(PSP_FW)" = 421; then \
 		test -s $(CIPL_ROOT)/Payloadex/M33/Ms/reboot.bin && \
 		test "$$(wc -c < $(CIPL_ROOT)/Payloadex/M33/Ms/reboot.bin)" -le 131072 || \
-		{ echo "4.20 M33 payload exceeds decompression buffer" >&2; exit 1; }; \
+		{ echo "4.xx M33 payload exceeds decompression buffer" >&2; exit 1; }; \
 	fi
 	$(MAKE) -C $(CIPL_ROOT)/MSIPL/newipl/stage2 clean
 	$(MAKE) TM_PATH=/TM/$(TM_FW)$(PSP_CFW) PSP_FW=$(PSP_FW) -C $(CIPL_ROOT)/MSIPL/newipl/stage2
